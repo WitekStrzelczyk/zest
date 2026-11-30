@@ -43,8 +43,23 @@ final class FileSearchService {
         latestQuery = q
         queryLock.unlock()
 
-        let predicate = NSPredicate(format: "kMDItemDisplayName CONTAINS[cd] %@", query)
+        guard let predicate = wordPrefixPredicate(for: query) else { return [] }
         return searchSync(predicate: predicate, maxResults: maxResults, originalQuery: q)
+    }
+
+    private func wordPrefixPredicate(for query: String) -> NSPredicate? {
+        let clauses = query.split(whereSeparator: \.isWhitespace).map { word in
+            "kMDItemDisplayName == \"\(spotlightLiteral(word))*\"cdw"
+        }
+        guard !clauses.isEmpty else { return nil }
+        return NSPredicate(fromMetadataQueryString: clauses.joined(separator: " && "))
+    }
+
+    private func spotlightLiteral(_ word: Substring) -> String {
+        word.reduce(into: "") { escaped, character in
+            if "\\\"*?".contains(character) { escaped.append("\\") }
+            escaped.append(character)
+        }
     }
 
     func searchSync(predicate: NSPredicate, maxResults: Int = 10, originalQuery: String? = nil) -> [SearchResult] {
