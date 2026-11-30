@@ -729,7 +729,7 @@ final class CommandPaletteWindow: NSPanel {
         }
 
         guard initialWindowTop != nil else { return }
-        updateSearchResults(state.results)
+        updateSearchResults(state.results, for: state.query)
     }
 
     @objc private func handleShowAddQuicklink() {
@@ -1234,22 +1234,25 @@ final class CommandPaletteWindow: NSPanel {
     }
 
     private var initialWindowTop: CGFloat?
+    private var renderedQuery = ""
 
     private func performSearch(_ query: String) {
         guard !isSettingsMode else { return }
         controller.handleQuery(query)
     }
 
-    private func updateSearchResults(_ results: [SearchResult]) {
+    private func updateSearchResults(_ results: [SearchResult], for query: String) {
         guard !isSettingsMode else { return }
-        guard !results.elementsEqual(searchResults, by: SearchResult.showsSameRow) || results.isEmpty else {
+        let isNewQuery = query != renderedQuery
+        renderedQuery = query
+        guard isNewQuery || !results.elementsEqual(searchResults, by: SearchResult.showsSameRow) || results.isEmpty else {
             searchResults = results
             return
         }
 
         let previouslySelectedTitle: String? = {
             let row = resultsTableView.selectedRow
-            guard row >= 0, row < searchResults.count else { return nil }
+            guard !isNewQuery, row >= 0, row < searchResults.count else { return nil }
             return searchResults[row].title
         }()
 
