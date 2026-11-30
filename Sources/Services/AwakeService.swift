@@ -10,40 +10,16 @@ final class AwakeService {
 
     private(set) var currentMode: AwakeMode = .disabled
 
-    private(set) var isSystemCaffeinated: Bool = false
-
     private init() {}
 
     deinit {
         disable()
     }
 
-    func checkSystemCaffeination() {
-        var status: Unmanaged<CFDictionary>?
-        guard IOPMCopyAssertionsStatus(&status) == kIOReturnSuccess,
-              let levels = status?.takeRetainedValue() as NSDictionary? as? [String: Int]
-        else {
-            isSystemCaffeinated = false
-            return
-        }
-        let sleepPreventingTypes = [kIOPMAssertionTypePreventUserIdleSystemSleep, kIOPMAssertionTypePreventSystemSleep]
-        isSystemCaffeinated = sleepPreventingTypes.contains { levels[$0 as String, default: 0] > 0 }
-    }
-
     func applySavedPreference() {
         let savedMode = PreferencesManager.shared.savedAwakeMode
         guard savedMode != .disabled else { return }
-
-        checkSystemCaffeination()
-        if isSystemCaffeinated {
-            enableWithoutAssertion(mode: savedMode)
-        } else {
-            enable(mode: savedMode)
-        }
-    }
-
-    private func enableWithoutAssertion(mode: AwakeMode) {
-        currentMode = mode
+        enable(mode: savedMode)
     }
 
     func isActive(mode: AwakeMode) -> Bool {
