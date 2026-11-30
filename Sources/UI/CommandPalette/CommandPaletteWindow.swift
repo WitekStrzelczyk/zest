@@ -3,15 +3,24 @@ import Carbon
 import Quartz
 
 final class PaletteBackgroundView: NSView {
-    override func draw(_: NSRect) {
-        let bounds = bounds
-        let gradient = NSGradient(
-            colors: [
-                AppStyle.Palette.backgroundTop,
-                AppStyle.Palette.backgroundBottom,
+    override var wantsUpdateLayer: Bool {
+        true
+    }
+
+    override func makeBackingLayer() -> CALayer {
+        let gradient = CAGradientLayer()
+        gradient.startPoint = CGPoint(x: 0.5, y: 1)
+        gradient.endPoint = CGPoint(x: 0.5, y: 0)
+        return gradient
+    }
+
+    override func updateLayer() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            (layer as? CAGradientLayer)?.colors = [
+                AppStyle.Palette.backgroundTop.cgColor,
+                AppStyle.Palette.backgroundBottom.cgColor,
             ]
-        )
-        gradient?.draw(in: bounds, angle: -90)
+        }
     }
 }
 
