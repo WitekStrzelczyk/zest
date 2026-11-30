@@ -10,8 +10,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var themeSubscription: AnyCancellable?
 
     func applicationDidFinishLaunching(_: Notification) {
-        LaunchAtLoginService.shared.enabled = PreferencesManager.shared.launchAtLogin
-
         AwakeService.shared.applySavedPreference()
         themeSubscription = AppStyle.followTheme(of: PreferencesManager.shared)
 

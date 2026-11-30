@@ -12,62 +12,33 @@ final class AwakeService {
 
     private(set) var isSystemCaffeinated: Bool = false
 
-    private init() {
-        checkSystemCaffeination()
-    }
+    private init() {}
 
     deinit {
         disable()
     }
 
     func checkSystemCaffeination() {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
-        process.arguments = ["-g"]
-
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-
-        do {
-            try process.run()
-            process.waitUntilExit()
-
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            if let output = String(data: data, encoding: .utf8) {
-                isSystemCaffeinated = output.contains("sleep prevented by")
-                print("=== pmset output ===")
-                print(output)
-                print("=== isSystemCaffeinated: \(isSystemCaffeinated) ===")
-            }
-        } catch {
-            print("Failed to check system caffeination: \(error)")
+        var status: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsStatus(&status) == kIOReturnSuccess,
+              let levels = status?.takeRetainedValue() as NSDictionary? as? [String: Int]
+        else {
             isSystemCaffeinated = false
+            return
         }
+        let sleepPreventingTypes = [kIOPMAssertionTypePreventUserIdleSystemSleep, kIOPMAssertionTypePreventSystemSleep]
+        isSystemCaffeinated = sleepPreventingTypes.contains { levels[$0 as String, default: 0] > 0 }
     }
 
     func applySavedPreference() {
+        let savedMode = PreferencesManager.shared.savedAwakeMode
+        guard savedMode != .disabled else { return }
+
         checkSystemCaffeination()
-
-        print("=== AwakeService: isSystemCaffeinated = \(isSystemCaffeinated) ===")
-
         if isSystemCaffeinated {
-            let savedMode = PreferencesManager.shared.savedAwakeMode
-            if savedMode != .disabled {
-                print("Re-applying saved awake mode after restart: \(savedMode)")
-                enableWithoutAssertion(mode: savedMode)
-            } else {
-                print("System caffeinated by external app")
-            }
+            enableWithoutAssertion(mode: savedMode)
         } else {
-            let savedMode = PreferencesManager.shared.savedAwakeMode
-            print("Saved awake mode: \(savedMode)")
-            if savedMode != .disabled {
-                print("Applying saved awake mode: \(savedMode)")
-                enable(mode: savedMode)
-            } else {
-                print("No saved awake mode to apply")
-            }
+            enable(mode: savedMode)
         }
     }
 

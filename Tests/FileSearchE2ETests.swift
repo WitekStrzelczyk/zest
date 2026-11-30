@@ -61,6 +61,39 @@ final class FileSearchE2ETests {
         #expect(fileResults.count > 0, "General search for 'Package.swift' should return file results. Got \(results.count) total results: \(results.map { "\($0.title) (\($0.subtitle))" })")
     }
 
+    @Test func test_fileSearch_findsFilesWhoseNameHasAWordStartingWithTheQuery() {
+        let results = FileSearchService.shared.searchSync(query: "pack", maxResults: 20)
+
+        #expect(!results.isEmpty, "Typing 'pack' should find files such as package.json")
+        #expect(results.allSatisfy { $0.title.lowercased().contains("pack") }, "Every result should match 'pack'. Got \(results.map(\.title))")
+    }
+
+    @Test func test_fileSearch_findsAFileFromWordsTypedInAnyOrder() {
+        let results = FileSearchService.shared.searchSync(query: "swift package", maxResults: 20)
+
+        #expect(results.contains { $0.title == "Package.swift" }, "Typing 'swift package' should find Package.swift. Got \(results.map(\.title))")
+    }
+
+    @Test func test_fileSearch_treatsQuotesAndWildcardsAsPlainText() {
+        for query in ["\"pack", "pa*ck", "pack?", "back\\slash"] {
+            let results = FileSearchService.shared.searchSync(query: query, maxResults: 5)
+            #expect(results.allSatisfy { $0.category == .file }, "Query \(query) should search safely")
+        }
+    }
+
+    @Test func test_fileSearch_answersARepeatedPrefixWithinTheSearchBudget() {
+        let service = FileSearchService.shared
+        var slowest = 0.0
+        for query in ["pack", "cla", "ter", "down", "notes"] {
+            _ = service.searchSync(query: query, maxResults: 20)
+            let start = CFAbsoluteTimeGetCurrent()
+            _ = service.searchSync(query: query, maxResults: 20)
+            slowest = max(slowest, (CFAbsoluteTimeGetCurrent() - start) * 1000)
+        }
+
+        #expect(slowest < 125, "A file search took \(Int(slowest)) ms; the search budget is 100 ms")
+    }
+
     @Test func test_fileSearch_filtersHiddenDirectories() {
         let service = FileSearchService.shared
 

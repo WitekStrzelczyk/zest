@@ -95,6 +95,15 @@ final class AwakeServiceTests {
         #expect(service.currentMode == .disabled)
     }
 
+    @Test func launching_withoutASavedAwakeMode_keepsTheMacFreeToSleep() {
+        let service = AwakeService.shared
+        PreferencesManager.shared.savedAwakeMode = .disabled
+
+        service.applySavedPreference()
+
+        #expect(service.currentMode == .disabled)
+    }
+
     @Test func testIsActive_returnsCorrectState() {
         let service = AwakeService.shared
         
