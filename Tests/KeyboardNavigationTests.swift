@@ -31,6 +31,45 @@ final class KeyboardNavigationTests {
         #expect(window.selectedIndex == 0, "First result should be auto-selected when results appear")
     }
 
+    @Test func test_typing_more_letters_selects_the_new_first_result() {
+        window.show(previousApp: nil)
+        let store = CommandPaletteStateStore.shared
+
+        store.updateQuery("c", results: namedResults(["Calculator", "Calendar", "Claude"]))
+        #expect(window.selectedIndex == 0)
+
+        store.updateQuery("cla", results: namedResults(["Claude", "Clock", "Calculator"]))
+        #expect(window.selectedIndex == 0, "A new query should select its first result, not keep Calculator selected")
+
+        store.updateQuery("")
+    }
+
+    @Test func test_typing_after_moving_down_selects_the_first_result_again() {
+        window.show(previousApp: nil)
+        let store = CommandPaletteStateStore.shared
+
+        store.updateQuery("c", results: namedResults(["Calculator", "Calendar", "Claude"]))
+        window.setSelectedIndexForTesting(2)
+
+        store.updateQuery("cl", results: namedResults(["Calculator", "Calendar", "Claude"]))
+        #expect(window.selectedIndex == 0, "Typing should start again from the first result even when the rows did not change")
+
+        store.updateQuery("")
+    }
+
+    @Test func test_refreshing_the_same_query_keeps_the_chosen_result() {
+        window.show(previousApp: nil)
+        let store = CommandPaletteStateStore.shared
+
+        store.updateQuery("c", results: namedResults(["Calculator", "Calendar", "Claude"]))
+        window.setSelectedIndexForTesting(2)
+
+        store.updateResults(namedResults(["Contacts", "Calculator", "Calendar", "Claude"]))
+        #expect(window.selectedIndex == 3, "A background refresh of the same query should keep Claude selected")
+
+        store.updateQuery("")
+    }
+
     @Test func test_no_selection_when_no_results() {
         window.show(previousApp: nil)
 
@@ -403,6 +442,12 @@ final class KeyboardNavigationTests {
         let fileURL = window.selectedFileURL
 
         #expect(fileURL == nil, "Non-file result should return nil file URL")
+    }
+
+    private func namedResults(_ titles: [String]) -> [SearchResult] {
+        titles.map { title in
+            SearchResult(title: title, subtitle: "Application", icon: nil, action: {}, revealAction: nil)
+        }
     }
 
     private func createMockResults(count: Int) -> [SearchResult] {
