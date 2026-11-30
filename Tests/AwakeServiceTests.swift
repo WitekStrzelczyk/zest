@@ -104,6 +104,39 @@ final class AwakeServiceTests {
         #expect(service.currentMode == .disabled)
     }
 
+    @Test func launching_withASavedAwakeMode_whileAnotherAppKeepsTheMacAwake_holdsZestsOwnAssertion() {
+        let service = AwakeService.shared
+        var otherAppAssertion: IOPMAssertionID = 0
+        IOPMAssertionCreateWithName(
+            kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
+            IOPMAssertionLevel(kIOPMAssertionLevelOn),
+            "Other app keeping the Mac awake" as CFString,
+            &otherAppAssertion
+        )
+        PreferencesManager.shared.savedAwakeMode = .system
+
+        service.applySavedPreference()
+        IOPMAssertionRelease(otherAppAssertion)
+
+        #expect(service.currentMode == .system)
+        #expect(zestAssertionNames().contains("Zest - Prevent System Sleep"), "Zest should keep the Mac awake itself, not rely on another app")
+
+        service.toggle(mode: .system)
+
+        #expect(service.currentMode == .disabled, "Turning Keep Awake off after a restore should work")
+        #expect(!zestAssertionNames().contains("Zest - Prevent System Sleep"))
+        PreferencesManager.shared.savedAwakeMode = .disabled
+    }
+
+    private func zestAssertionNames() -> [String] {
+        var byProcess: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsByProcess(&byProcess) == kIOReturnSuccess,
+              let processes = byProcess?.takeRetainedValue() as NSDictionary?,
+              let assertions = processes[NSNumber(value: getpid())] as? [[String: Any]]
+        else { return [] }
+        return assertions.compactMap { $0[kIOPMAssertionNameKey] as? String }
+    }
+
     @Test func testIsActive_returnsCorrectState() {
         let service = AwakeService.shared
         
