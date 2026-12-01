@@ -76,4 +76,30 @@ final class PaletteThemeTests {
         #expect(lightColor != darkColor, "The search bar should be repainted in the chosen theme")
         subscription.cancel()
     }
+
+    @Test func openingThePaletteShowsAnOpaqueBackgroundInTheChosenTheme() throws {
+        let subscription = AppStyle.followTheme(of: PreferencesManager.shared)
+        let window = CommandPaletteWindow()
+        let background = try #require(window.contentView?.subviews.first { $0 is PaletteBackgroundView })
+
+        PreferencesManager.shared.theme = .light
+        window.show(previousApp: nil)
+        let lightColors = gradientColors(of: background)
+        window.close()
+
+        PreferencesManager.shared.theme = .dark
+        window.show(previousApp: nil)
+        let darkColors = gradientColors(of: background)
+        window.close()
+
+        #expect(lightColors.count == 2, "The light palette should have its background gradient")
+        #expect(darkColors.count == 2, "The dark palette should have its background gradient")
+        #expect((lightColors + darkColors).allSatisfy { $0.alpha == 1 }, "The palette background should never be see-through")
+        #expect(lightColors != darkColors, "The background should be repainted in the chosen theme")
+        subscription.cancel()
+    }
+
+    private func gradientColors(of view: NSView) -> [CGColor] {
+        (view.layer as? CAGradientLayer)?.colors as? [CGColor] ?? []
+    }
 }
