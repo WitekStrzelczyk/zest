@@ -15,6 +15,15 @@ final class PaletteBackgroundView: NSView {
     }
 
     override func updateLayer() {
+        applyColors()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyColors()
+    }
+
+    func applyColors() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             (layer as? CAGradientLayer)?.colors = [
                 AppStyle.Palette.backgroundTop.cgColor,
@@ -49,6 +58,7 @@ final class TintedLayerView: NSView {
 extension NSView {
     func refreshTintedLayers() {
         (self as? TintedLayerView)?.applyColors()
+        (self as? PaletteBackgroundView)?.applyColors()
         subviews.forEach { $0.refreshTintedLayers() }
     }
 }
