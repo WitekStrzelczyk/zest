@@ -3,6 +3,14 @@ import AppKit
 final class Calculator {
     static let shared: Calculator = .init()
 
+    private static let arithmeticPattern: String = {
+        let opening = #" *(?:-|\(|sqrt\()"#
+        let number = #" *(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)"#
+        let closing = #" *\)"#
+        let operand = "(?:\(opening))*\(number)(?:\(closing))*"
+        return "^\(operand)(?: *[-+*/]\(operand))*$"
+    }()
+
     private init() {}
 
     func isMathExpression(_ input: String) -> Bool {
@@ -38,6 +46,11 @@ final class Calculator {
         }
 
         var processed = expression
+            .replacingOccurrences(
+                of: #"(?<![0-9.])([0-9]+)\.(?![0-9.])"#,
+                with: "$1",
+                options: .regularExpression
+            )
             .replacingOccurrences(of: "×", with: "*")
             .replacingOccurrences(of: "÷", with: "/")
             .replacingOccurrences(of: "√", with: "sqrt(")
@@ -72,8 +85,8 @@ final class Calculator {
     }
 
     private func isValidForNSExpression(_ expression: String) -> Bool {
-        guard hasBalancedParentheses(expression) else { return false }
-        return hasNoConsecutiveOperators(expression)
+        guard hasBalancedParentheses(expression), hasNoConsecutiveOperators(expression) else { return false }
+        return expression.range(of: Self.arithmeticPattern, options: .regularExpression) != nil
     }
 
     private func hasBalancedParentheses(_ expression: String) -> Bool {

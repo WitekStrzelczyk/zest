@@ -66,6 +66,7 @@ Zest is a native Swift/AppKit macOS menu-bar command palette. These principles a
 - Swift API naming; no clashes with Foundation names.
 - Guard and early return, one responsibility per function, no duplication.
 - No force casts, `try!` or implicitly unwrapped optionals.
+- Never pass unchecked user text to `NSExpression(format:)` or `NSPredicate(format:)`: a syntax error raises an exception Swift can't catch and kills the app.
 - Log with `os.log` `Logger`, not `print`.
 - No comments in code; names carry the meaning.
 - Verify CLI options, API types and constants before relying on them.
